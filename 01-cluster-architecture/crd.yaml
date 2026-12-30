@@ -1,0 +1,39 @@
+# Adds a new resource type called Backup.
+# Docs: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: backups.practice.example.com
+spec:
+  group: practice.example.com
+  scope: Namespaced
+  names:
+    plural: backups
+    singular: backup
+    kind: Backup
+    shortNames: ["bkp"]
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: ["schedule"]
+              properties:
+                schedule:
+                  type: string
+                keep:
+                  type: integer
+                  minimum: 1
+                  default: 3
+      additionalPrinterColumns:
+        - name: Schedule
+          type: string
+          jsonPath: .spec.schedule
+        - name: Keep
+          type: integer
+          jsonPath: .spec.keep

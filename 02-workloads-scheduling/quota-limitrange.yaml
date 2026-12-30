@@ -1,0 +1,40 @@
+# The quota caps the whole namespace. The LimitRange gives defaults to each container.
+# Try: kubectl create deployment many --image=nginx:1.27 --replicas=6 -n limited
+# Then: kubectl describe quota,replicaset -n limited
+# Docs: https://kubernetes.io/docs/concepts/policy/resource-quotas/
+#       https://kubernetes.io/docs/concepts/policy/limit-range/
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: limited
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: team-quota
+  namespace: limited
+spec:
+  hard:
+    pods: "4"
+    requests.cpu: "1"
+    requests.memory: 512Mi
+    limits.cpu: "2"
+    limits.memory: 1Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+  namespace: limited
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 100m
+        memory: 64Mi
+      default:
+        cpu: 200m
+        memory: 128Mi
+      max:
+        cpu: 500m
+        memory: 256Mi

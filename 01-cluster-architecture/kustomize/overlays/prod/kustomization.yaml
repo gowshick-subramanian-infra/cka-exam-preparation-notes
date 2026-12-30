@@ -1,0 +1,18 @@
+# See the result: kubectl kustomize kustomize/overlays/prod
+# Apply it:       kubectl create namespace prod && kubectl apply -k kustomize/overlays/prod
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: prod
+namePrefix: prod-
+resources:
+  - ../../base
+replicas:
+  - name: site
+    count: 3
+images:
+  - name: nginx
+    newTag: "1.28"
+configMapGenerator:
+  - name: site-config
+    literals:
+      - MODE=production

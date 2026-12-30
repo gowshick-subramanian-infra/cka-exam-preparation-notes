@@ -1,0 +1,30 @@
+# Startup, readiness and liveness probes on one container.
+# Try: kubectl exec probes -- rm /usr/share/nginx/html/index.html
+# Then: kubectl get pod probes -w
+# Docs: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probes
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27
+      ports:
+        - name: http
+          containerPort: 80
+      startupProbe:
+        httpGet:
+          path: /
+          port: http
+        periodSeconds: 2
+        failureThreshold: 30
+      readinessProbe:
+        httpGet:
+          path: /
+          port: http
+        periodSeconds: 5
+      livenessProbe:
+        tcpSocket:
+          port: http
+        periodSeconds: 10

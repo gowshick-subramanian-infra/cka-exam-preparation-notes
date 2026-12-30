@@ -1,0 +1,39 @@
+# Used by scenario 02. Start it with: ./lab.sh start 2
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: s02
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: team-quota
+  namespace: s02
+spec:
+  hard:
+    requests.cpu: 500m
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: s02
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 200m
+              memory: 32Mi

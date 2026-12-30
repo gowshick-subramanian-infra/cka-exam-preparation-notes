@@ -1,0 +1,47 @@
+# Used by scenario 08. Start it with: ./lab.sh start 8
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: s08
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slow
+  namespace: s08
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: slow
+  template:
+    metadata:
+      labels:
+        app: slow
+    spec:
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: slow
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "loading, this takes 45 seconds"
+              sleep 45
+              mkdir -p /www && echo ok > /www/index.html
+              echo "ready"
+              exec httpd -f -p 8080 -h /www
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 3

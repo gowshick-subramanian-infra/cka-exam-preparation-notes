@@ -1,0 +1,10 @@
+# A class for volumes that an admin creates by hand (no automatic provisioning).
+# The PVC stays Pending until a pod uses it. That is what WaitForFirstConsumer means.
+# Docs: https://kubernetes.io/docs/concepts/storage/storage-classes/
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-practice
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain

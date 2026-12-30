@@ -1,0 +1,38 @@
+# Docs: https://kubernetes.io/docs/concepts/workloads/controllers/job/
+#       https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: report
+spec:
+  completions: 3      # run three times in total
+  parallelism: 2      # at most two at once
+  backoffLimit: 2     # retries before the Job is marked failed
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: busybox:1.36
+          command: ["sh", "-c", "echo report done; sleep 5"]
+---
+# Start one now without waiting: kubectl create job test --from=cronjob/cleanup
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: busybox:1.36
+              command: ["sh", "-c", "date; echo cleaning up"]

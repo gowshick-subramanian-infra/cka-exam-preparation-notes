@@ -1,0 +1,15 @@
+# Use: sudo kubeadm init --config kubeadm-config.yaml --upload-certs
+# Check first: kubeadm config validate --config kubeadm-config.yaml
+# Docs: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v1.37.0
+# For high availability, this name must point to your load balancer.
+controlPlaneEndpoint: "k8s-api.example.com:6443"
+networking:
+  podSubnet: 10.244.0.0/16
+  serviceSubnet: 10.96.0.0/12
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd

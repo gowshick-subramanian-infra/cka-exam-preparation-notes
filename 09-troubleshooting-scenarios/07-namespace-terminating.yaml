@@ -1,0 +1,15 @@
+# Used by scenario 07. Start it with: ./lab.sh start 7
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: s07
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cleanup-record
+  namespace: s07
+  finalizers:
+    - example.com/cleanup
+data:
+  note: The controller that handled this finalizer was uninstalled.

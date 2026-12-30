@@ -1,0 +1,34 @@
+# This file is broken on purpose. See Task 1 in README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shop
+  template:
+    metadata:
+      labels:
+        app: shop
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:no-such-tag
+          ports:
+            - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: shop-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop
+spec:
+  selector:
+    app: shopping
+  ports:
+    - port: 80
+      targetPort: 80

@@ -1,0 +1,8 @@
+# Apply crd.yaml first, then this, then run: kubectl get backups
+# Nothing is really backed up: a CRD only stores data until an operator acts on it.
+apiVersion: practice.example.com/v1
+kind: Backup
+metadata:
+  name: nightly
+spec:
+  schedule: "0 2 * * *"
