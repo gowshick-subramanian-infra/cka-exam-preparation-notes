@@ -77,7 +77,7 @@ k get secret db -o jsonpath='{.data.PASSWORD}' | base64 -d
 
 ```bash
 k expose deployment web --port=80 --target-port=8080
-k get endpointslices -l kubernetes.io/service-name=web # empty means a selector or readiness problem
+k get endpointslices -l kubernetes.io/service-name=web # no addresses: wrong selector. Lists pods that aren't Ready too
 k port-forward svc/web 8080:80
 k run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- -T 3 http://web.<NAMESPACE>
 k run dns --rm -it --restart=Never --image=busybox:1.36 -- nslookup web.<NAMESPACE>.svc.cluster.local

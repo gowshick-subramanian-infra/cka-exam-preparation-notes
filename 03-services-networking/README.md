@@ -17,7 +17,7 @@ k get endpointslices -l kubernetes.io/service-name=web
 k run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- -T 3 http://web
 ```
 
-No endpoints means the selector doesn't match the pod labels, or the pods aren't Ready.
+No addresses means the selector doesn't match the pod labels. This list also shows pods that aren't Ready, so check `Endpoints` in `k describe service web`: only Ready pods appear there.
 
 ## DNS
 
@@ -127,8 +127,8 @@ Purpose: Check the same path, starting from the pod.
        ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ 2. Does the Service Have Endpoints?                                          │
-│    - k get endpointslices -l kubernetes.io/service-name=web                  │
-│    - None: the selector doesn't match, or the pods aren't Ready.             │
+│    - k describe service web                                                  │
+│    - Endpoints is empty: the selector doesn't match, or no pod is Ready.     │
 └──────┬───────────────────────────────────────────────────────────────────────┘
        │
        ▼
