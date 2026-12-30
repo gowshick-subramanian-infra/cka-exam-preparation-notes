@@ -69,6 +69,89 @@ k describe httproute web      # check Accepted and ResolvedRefs
 
 YAML: [ingress.yaml](ingress.yaml), [gateway.yaml](gateway.yaml)
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                           HOW A REQUEST FINDS A POD
+================================================================================
+
+[ 1. THE NORMAL PATH ]
+======================
+Purpose: Go from a name to a container.
+
+  A POD CALLS http://web
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. DNS                                                                       │
+│    - CoreDNS turns the name web into the Service IP.                         │
+│    - From another namespace, use web.<NAMESPACE>.svc.cluster.local           │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Service                                                                   │
+│    - Receives the traffic on port.                                           │
+│    - Picks one of its endpoints: Ready pods whose labels match the selector. │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. NetworkPolicy                                                             │
+│    - No policy selects the pod: all traffic is allowed.                      │
+│    - A policy selects it: only the listed traffic is allowed.                │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Pod                                                                       │
+│    - The container answers on targetPort.                                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. IT DOESN'T ANSWER ]
+========================
+Purpose: Check the same path, starting from the pod.
+
+  THE REQUEST FAILS
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Is the Pod Ready?                                                         │
+│    - k get pods -o wide                                                      │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Does the Service Have Endpoints?                                          │
+│    - k get endpointslices -l kubernetes.io/service-name=web                  │
+│    - None: the selector doesn't match, or the pods aren't Ready.             │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Is targetPort Right?                                                      │
+│    - It must be the port that the app listens on.                            │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Does DNS Work?                                                            │
+│    - Egress denied? Allow port 53, UDP and TCP.                              │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 5. Is a NetworkPolicy Blocking It?                                           │
+│    - k get networkpolicy                                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Common mistakes
 
 - Service selector doesn't match the pod labels.

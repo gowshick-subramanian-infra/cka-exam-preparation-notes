@@ -100,6 +100,114 @@ k api-resources --api-group=<GROUP>
 k explain <RESOURCE>.spec
 ```
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                        KUBEADM UPGRADE AND ETCD RESTORE
+================================================================================
+
+[ 1. UPGRADE THE CONTROL PLANE ]
+================================
+Purpose: Go up one minor version at a time.
+
+  CHOOSE THE NEXT MINOR VERSION
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Prepare                                                                   │
+│    - Save an etcd snapshot.                                                  │
+│    - Point the package repository at the new minor version.                  │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Upgrade kubeadm                                                           │
+│    - Install the new kubeadm package.                                        │
+│    - sudo kubeadm upgrade plan                                               │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Upgrade the Control Plane                                                 │
+│      First control plane node  : sudo kubeadm upgrade apply v<VERSION>       │
+│      Other control plane nodes : sudo kubeadm upgrade node                   │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Upgrade the kubelet on That Node                                          │
+│    - k drain <NODE> --ignore-daemonsets                                      │
+│    - Install the new kubelet and kubectl, then restart the kubelet.          │
+│    - k uncordon <NODE>                                                       │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. UPGRADE THE WORKERS ]
+==========================
+Purpose: Do one worker at a time.
+
+  THE CONTROL PLANE IS DONE
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Upgrade kubeadm on the Worker                                             │
+│    - Install the new kubeadm package.                                        │
+│    - sudo kubeadm upgrade node                                               │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Drain, Upgrade, Uncordon                                                  │
+│    - Drain it from the control plane node.                                   │
+│    - Install the new kubelet, and restart it.                                │
+│    - Uncordon it. Forgetting this is a common mistake.                       │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Check                                                                     │
+│    - k get nodes                                                             │
+│    - Every node is Ready, with the new version.                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 3. RESTORE ETCD ]
+===================
+Purpose: Bring back the state from a snapshot.
+
+  YOU HAVE A SNAPSHOT
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Check the Snapshot                                                        │
+│    - sudo etcdutl snapshot status /opt/etcd-backup.db -w table               │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Restore into a New Folder                                                 │
+│    - sudo etcdutl snapshot restore, with --data-dir=/var/lib/etcd-restored   │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Point etcd at the New Folder                                              │
+│    - Change the hostPath in /etc/kubernetes/manifests/etcd.yaml              │
+│    - The etcd pod restarts by itself.                                        │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Check                                                                     │
+│    - Anything created after the snapshot is gone.                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Common mistakes
 
 - Forgetting `-n` when creating a RoleBinding.

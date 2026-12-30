@@ -38,6 +38,90 @@ YAML: [static-pv.yaml](static-pv.yaml)
 2. Does the StorageClass exist, and is its provisioner running?
 3. For a static PV, do the class, access mode and size all match?
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                             HOW A POD GETS A DISK
+================================================================================
+
+[ 1. DYNAMIC STORAGE ]
+======================
+Purpose: Let a StorageClass make the volume.
+
+  YOU APPLY A PVC AND A POD
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. PVC: the Request                                                          │
+│    - Asks for a size, an access mode and a StorageClass.                     │
+│    - No class named: the default class is used.                              │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. StorageClass Decides When                                                 │
+│      Immediate            : the volume is made straight away                 │
+│      WaitForFirstConsumer : the PVC waits until a pod uses it. Normal.       │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. PV: the Volume                                                            │
+│    - The provisioner creates the PV, and the PVC becomes Bound.              │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Pod                                                                       │
+│    - Mounts the PVC, never the PV.                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. THE PVC IS DELETED ]
+=========================
+Purpose: Know what happens to the data.
+
+  YOU DELETE THE PVC
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. The Reclaim Policy Decides                                                │
+│      Delete : the PV and its data are deleted                                │
+│      Retain : the data stays, and the PV becomes Released                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 3. THE PVC STAYS PENDING ]
+============================
+Purpose: Check in this order.
+
+  k describe pvc <NAME>
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Waiting for the First Pod?                                                │
+│    - Normal. Create the pod.                                                 │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Does the StorageClass Exist?                                              │
+│    - k get storageclass                                                      │
+│    - Is its provisioner running?                                             │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Static PV?                                                                │
+│    - The class, access mode and size must all match.                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Common mistakes
 
 - Mounting the PV directly in the pod. Pods use the PVC.

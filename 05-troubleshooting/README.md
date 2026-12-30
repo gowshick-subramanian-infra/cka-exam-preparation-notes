@@ -66,6 +66,101 @@ k top pod <POD> --containers
 
 These need metrics-server.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                  TROUBLESHOOTING: GET, DESCRIBE, LOGS, EVENTS
+================================================================================
+
+[ 1. A POD HAS A PROBLEM ]
+==========================
+Purpose: Let the status choose the next step.
+
+  k get pods -A -o wide
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Read the Status                                                           │
+│      Pending                    : describe. No node, a taint, or a PVC       │
+│      ImagePullBackOff           : describe. Image name or login              │
+│      CreateContainerConfigError : describe. ConfigMap or Secret missing      │
+│      CrashLoopBackOff           : logs --previous                            │
+│      OOMKilled                  : describe, Last State. Memory limit         │
+│      Running, not Ready         : describe. Readiness probe                  │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Fix the Owner, Not the Pod                                                │
+│    - Change the Deployment. A pod that you edit is replaced later.           │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Test Again                                                                │
+│    - There may be a second fault behind the first one.                       │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. A NODE IS NOTREADY ]
+=========================
+Purpose: Go to the node and check the kubelet.
+
+  k describe node <NODE>
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Check the kubelet                                                         │
+│    - sudo systemctl status kubelet                                           │
+│    - sudo journalctl -u kubelet --no-pager | tail -50                        │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Check What It Needs                                                       │
+│    - sudo systemctl status containerd                                        │
+│    - df -h                                                                   │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Start It                                                                  │
+│    - sudo systemctl enable --now kubelet                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 3. KUBECTL DOESN'T ANSWER ]
+=============================
+Purpose: Go to the control plane node.
+
+  THE API SERVER IS DOWN
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Look at the Containers                                                    │
+│    - sudo crictl ps -a                                                       │
+│    - sudo crictl logs <CONTAINER-ID>                                         │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Check the Static Pod Files                                                │
+│    - sudo ls /etc/kubernetes/manifests                                       │
+│    - Copy the file OUTSIDE this folder before you edit it.                   │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Save and Wait                                                             │
+│    - The kubelet applies the change by itself.                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Common mistakes
 
 - Reading the current log instead of `--previous` after a crash.

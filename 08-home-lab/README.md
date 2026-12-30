@@ -127,6 +127,104 @@ You should see three nodes, all `Ready`. That's a real Kubernetes cluster, and y
 
 **Take a snapshot now.** Shut the VMs down, then use **Snapshots > Take** on each one. If you break something badly, restore all three snapshots and carry on.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                               BUILD THE HOME LAB
+================================================================================
+
+[ 1. PREPARE ONE VM ]
+=====================
+Purpose: Install everything once.
+
+  YOUR COMPUTER
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Download                                                                  │
+│    - VirtualBox, and the Rocky Linux 9 Minimal ISO.                          │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Make the Network                                                          │
+│    - VBoxManage creates k8s-net, 10.10.10.0/24.                              │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Make the VM Called control                                                │
+│    - 3072 MB memory, 2 processors, 20 GB disk, network k8s-net.              │
+│    - Install Rocky Linux, with an administrator user called lab.             │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Install the Kubernetes Tools                                              │
+│    - sudo ./1-prepare.sh                                                     │
+│    - sudo poweroff                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. MAKE THREE VMS ]
+=====================
+Purpose: Copy the VM, then give each one its own name.
+
+  THE FIRST VM IS OFF
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Clone It Twice                                                            │
+│    - worker1 and worker2. Full clone, with new MAC addresses.                │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Name Each VM, One at a Time                                               │
+│      sudo ~/notes/08-home-lab/2-name-node.sh control   10.10.10.11           │
+│      sudo ~/notes/08-home-lab/2-name-node.sh worker1   10.10.10.12           │
+│      sudo ~/notes/08-home-lab/2-name-node.sh worker2   10.10.10.13           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 3. START THE CLUSTER ]
+========================
+Purpose: Join the three VMs into one cluster.
+
+  ALL THREE VMS ARE RUNNING
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. On control                                                                │
+│    - ./3-start-cluster.sh                                                    │
+│    - It prints a line that starts with: sudo kubeadm join                    │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. On worker1 and worker2                                                    │
+│    - Run that line.                                                          │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Back on control                                                           │
+│    - ./4-add-ons.sh                                                          │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Check                                                                     │
+│    - kubectl get nodes                                                       │
+│    - Three nodes, all Ready. Take a snapshot now.                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Your first exercises
 
 Run these on **control**. In these notes, `k` is short for `kubectl`.
